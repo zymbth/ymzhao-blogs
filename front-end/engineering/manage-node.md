@@ -1,9 +1,9 @@
 ---
-description: node环境管理，node作为现代前端框架的必备运行环境，对它的基本使用管理
+description: node环境管理，node作为现代前端框架的必备运行环境，对它的全局、项目内运行时与包管理器管理是必须掌握的一项技能
 head:
   - - meta
     - name: keywords
-      content: node,npm,volta,nvm,多版本
+      content: node,npm,pnpm,volta,nvm,多版本
 created: '2024-07-17'
 ---
 
@@ -14,8 +14,6 @@ created: '2024-07-17'
 对于由现代前端框架搭建的项目，都需要先装node环境，npm作为默认的包管理器
 
 由于node版本在快速迭代中，几年前的老系统适用的运行环境可能远远落后于新系统，同时开发维护时，node版本的切换是很有必要的。
-
-这里仅做工具梳理，不讨论安装、使用方法等
 
 ## 二、包管理器
 
@@ -62,14 +60,14 @@ https://registry.npmjs.org/
 ::: details 注意
 
 - 安装使用 volta 前，需移除已安装的 node, nvm 等，移除相关的 node 环境变量路径
-- volta 对 pnpm 的支持还在实验阶段，按官网描述添加环境变量以开启对 pnpm 的支持
+- volta 对 pnpm 的支持有限，且需要按官网描述添加环境变量以开启对 pnpm 的支持
 - pnpm 的全局安装目前不被允许，但可以通过 `volta run --pnpm <version> <COMMAND>...` 执行（例如：`volta run --pnpm 10.15.0 pnpm create vite test-pm --template vue`）
-- 指定版本(pin)时，pnpm需要在node之后，即，先 pin node，再 pin pnpm
+- 指定版本(pin)时，先 pin node，再 pin pnpm
 
 打印 Volta 管理的工具链：
 
 ```pwsh
-volta list
+> volta list
 ⚡️ Currently active tools:
 
     Node: v20.20.2 (default)
@@ -87,11 +85,16 @@ volta list
 
 在 Volta 中，pnpm 是作为工具包而不是包管理器，这解释了它对 pnpm 的有限支持
 
+Volta 已经不再支持 uninstall 命令了，卸载需手动删除相关资源，例如 pnpm@11.28.2：
+
+- 运行时目录: C:\Users\ymzha\AppData\Local\Volta\tools\image\pnpm\11.28.2
+- 对应安装包: C:\Users\ymzha\AppData\Local\Volta\tools\inventory\pnpm\pnpm-11.28.2.tgz
+
 :::
 
 - 对比 nvm
 
-假设有三个项目，volta 仅需要在 package.json 中添加一个配置属性 volta 即可自动切换工具链
+假设有两个项目，volta 仅需要在 package.json 中添加一个配置属性 volta 即可自动切换工具链
 
 ::: code-group
 
@@ -105,15 +108,6 @@ volta list
 ```
 
 ```json [Project2]
-{
-  "volta": {
-    "node": "20.20.2",
-    "pnpm": "9.15.9"
-  }
-}
-```
-
-```json [Project3]
 {
   "volta": {
     "node": "16.20.2",
@@ -131,39 +125,16 @@ Volta 已经不再维护了，官方建议当发现 volta 已经跟不上变化�
 > [!IMPORTANT]
 > **Volta is unmaintained.** Everything that works today should continue to do so for the foreseeable future, so if it is working for you, there is no particular _urgency_ to migrate to another tool, but we will not be able to address breakages from new OS releases or other changes in the ecosystem, so you should put it on your maintenance roadmap at some point. We recommend migrating to [`mise`](https://mise.jdx.dev/). See [issue #2080](https://github.com/volta-cli/volta/issues/2080).
 
-Volta 目前足够使用，暂未体验。mise 是 volta 的超集，在工具版本管理上的区别：
+Volta 功能已经足够了，暂未体验 mise。mise 是 volta 的超集，在工具版本管理上的区别：
 
 - mise 可以管理 node, pnpm, deno, bun, java, python, uv 等等
 - mise 会创建额外的配置文件，而不是将配置放在 package.json 中
 
 ### 4. pnpm
 
-pnpm 很早就内置了 Node 版本管理（`pnpm env use --global <version>`），v10.14 起进一步支持以 `devEngines.runtime` 声明式地安装、锁定运行时，在项目指定使用 pnpm 作为包管理器时是最推荐的选择之一。
+pnpm 不仅仅是包管理器，它很早就内置了 Node 版本管理。
 
-示例：
-
-```json
-{
-  "engines": {
-    "node": "^26.0.0",
-    "pnpm": "^11.0.0"
-  },
-  "devEngines": {
-    "runtime": {
-      "name": "node",
-      "version": "^26.0.0",
-      "onFail": "download"
-    },
-    "packageManager": {
-      "name": "pnpm",
-      "version": "^11.0.0",
-      "onFail": "error"
-    }
-  }
-}
-```
-
-pnpm 与 volta/nvm 不是互斥的，各有用途。
+内容过多，详见下面单独章节
 
 ### 5. Corepack
 
@@ -182,8 +153,6 @@ Node 默认分发的一个工具，随 Node 分发的区间是 **14.19.0 起、�
 
 ## 五、pnpm
 
-pnpm 的强大足以单列一节。
-
 pnpm 很早就内置了 Node 版本管理（`pnpm env use --global <version>`），v10.14 起进一步支持以 `devEngines.runtime` 声明式地安装、锁定运行时，在项目指定使用 pnpm 作为包管理器时是最推荐的选择之一。
 
 v12 起 `pnpm env` 已废弃，改用 `pnpm runtime`（pnpm 11.25 中已可用）：
@@ -193,12 +162,12 @@ pnpm runtime set node 26 -g   # 全局安装并切换，支持 node / deno / bun
 pnpm runtime set node 26      # 默认 -D，写入 devEngines.runtime；-P 写入 engines.runtime
 ```
 
-核心配置项：
+### 核心配置
 
 | 配置项 | npm | pnpm |
 | --- | --- | --- |
 | [engines](https://docs.npmjs.com/cli/v12/configuring-npm/package-json#engines) | 指定适用的 node/npm 版本 | 除 `engines.node` 外还会处理 `engines.pnpm` |
-| [devEngines](https://docs.npmjs.com/cli/v12/configuring-npm/package-json#devengines) | 指定开发环境下适用的工具，包括 `cpu`, `os`, `libc`, `runtime`, `packageManager`。每个属性可以是对象或对象数组。对象必须包含 `name`，可选地可以指定 `version` 和 `onFail`。`onFail` 可以是 `error(默认)/warn/ignore` | `onFail` 可以设置为 `download`，表示自动下载并使用 |
+| [devEngines](https://docs.npmjs.com/cli/v12/configuring-npm/package-json#devengines) | 指定开发环境下适用的工具，包括 `cpu`, `os`, `libc`, `runtime`, `packageManager`。每个属性可以是对象或对象数组。对象必须包含 `name`，可选地可以指定 `version` 和 `onFail`。`onFail` 可以是 `error(默认)/warn/ignore` | `onFail` 可以设置为 `download`，表示**自动下载并使用** |
 | packageManager | 声明项目期望使用的包管理器及版本，由 Corepack 使用 | pnpm 读到后的默认行为是**下载并切换**到该版本（`pmOnFail` 默认为 `download`）；与 `devEngines.packageManager` 不能并存 |
 
 各字段被 pnpm 解析的起始版本并不相同：
@@ -209,13 +178,21 @@ pnpm runtime set node 26      # 默认 -D，写入 devEngines.runtime；-P 写�
 | `engines.runtime`           | v10.21        |
 | `devEngines.packageManager` | v11.0.0       |
 
+::: details 安装严格检查
+
 npm 自定义设置使用 [.npmrc](https://docs.npmjs.com/cli/v12/configuring-npm/npmrc) 文件，与版本约束相关的是 `engine-strict`。
 
 pnpm 自定义设置使用 [pnpm-workspace.yaml](https://pnpm.io/zh/settings) 文件，例如 `engineStrict`、`pmOnFail`、`runtimeOnFail`、`nodeDownloadMirrors`。pnpm 仅从 `.npmrc` 中读取 auth/registry 设置，且自 v11 起也不再读取 `package.json` 中的 `pnpm` 字段。
 
+npm 项目中，创建 .npmrc 文件，添加: `engine-strict=true`
+
+pnpm 项目中，创建 pnpm-workspace.yaml 文件，添加：`engineStrict: true`
+
+:::
+
 ### devEngines
 
-无论是使用 npm 还是 pnpm，`devEngines` 都是更现代的管理包管理器的方式。
+npm（>=10.9.0，随 Node.js 22.9+ / 24+ 内置）和 pnpm 原生支持 `devEngines`，是更现代的管理运行时与包管理器的方式。
 
 示例：
 
@@ -236,26 +213,13 @@ pnpm 自定义设置使用 [pnpm-workspace.yaml](https://pnpm.io/zh/settings) �
 }
 ```
 
-`devEngines.runtime` 配合 `onFail: download` 的实测效果（pnpm 11.25 + volta 提供的系统 node 26.7.0）：
+上例中，devEngines.packageManager 指定的 pnpm 版本与项目当前生效的 pnpm 版本不符合时，会**下载**合适的版本并启用，无论是升级还是降级。
 
-```bash
-> pnpm install
-devDependencies:
-+ node 26.8.1
+> 假设当前为 `11.25`，声明 `^12`，下载 pnpm 12 并交由它执行；声明 `~10.34`，下载 pnpm 10.34.x 并交由它执行。只是，升降级后 lockfile 可能会被重写，workspace配置也存在差异。
+>
+> pnpm 自 v12.0.0-rc.6 起支持安装其他包管理器，包括 npm、Yarn Classic、Yarn Berry、Yarn 6 (yarnpkg/zpm) 和 Bun。详见 [pnpm 12 - 命名软件包管理器](https://pnpm.io/zh/blog/whats-different-in-pnpm-12)
 
-> pnpm exec node -v
-v26.8.1   # pnpm 管理的运行时
-> node -v
-v26.7.0   # volta 提供的系统 node
-```
-
-上例中，当 packageManager.name=pnpm 时，指定的 pnpm 版本与项目当前生效的 pnpm 版本不符合时，会下载合适的版本并启用，无论是升级还是降级。假设当前为 `11.25`，声明 `^12`，下载 pnpm 12 并交由它执行；声明 `~10.34`，下载 pnpm 10.34.x 并交由它执行。只是，升降级后 lockfile 可能会被重写，workspace配置也存在差异。
-
-pnpm 自 v12.0.0-rc.6 起支持安装其他包管理器，包括 npm、Yarn Classic、Yarn Berry、Yarn 6 (yarnpkg/zpm) 和 Bun。详见 [pnpm 12 - 命名软件包管理器](https://pnpm.io/zh/blog/whats-different-in-pnpm-12)
-
-devEngines 每个属性可以是对象或对象数组。
-
-::: details devEngines对象数组
+::: details devEngines 每个属性可以是对象或对象数组
 
 数组的判定逻辑见 [npm-install-checks/lib/dev-engines.js](https://github.com/npm/npm-install-checks/blob/main/lib/dev-engines.js)：
 
@@ -266,16 +230,128 @@ devEngines 每个属性可以是对象或对象数组。
 
 :::
 
-::: warning 组合建议
-
-`engines.pnpm` 拦老版本（唯一手段）+ `devEngines` 做精确切换与自动下载。但若要启用 `packageManager.onFail: download` 自动切 pnpm 版本，必须同时放宽 `engines.pnpm`（例如改为 `>=11`），否则版本不符的人会先被 engines 硬失败拦下，永远走不到 download 那一步。
-
-反之，若希望完全由 volta / mise 接管版本、禁止 pnpm 自作主张，在 `pnpm-workspace.yaml` 中设 `pmOnFail: ignore` 与 `runtimeOnFail: ignore`。
-
-:::
-
 ::: tip
 
 node, pnpm 都在快速迭代中，标准与配置随版本也在不断更新
 
 :::
+
+### volta & pnpm
+
+> 如果使用 Volta，不要通过 npm 全局安装 pnpm
+
+#### 1. 通过 Volta 安装管理 pnpm
+
+pnpm < 12.0.0 时，Volta 与 pnpm 配合没什么问题
+
+Volta 管理用户全局及项目级 node、pnpm 版本，package.json 中添加 volta 配置即可，全局与各个项目环境彼此独立、共存、互不影响
+
+但 pnpm12 的新入口是 bin/pnpm.mjs，移除了 bin/pnpm.cjs，后者才是 volta 脚本中指定的入口。
+
+推荐使用 pnpm11，但在 devEngines 中指定 pnpm12，v11后，pnpm 可以在项目中自己下载一个 pnpm12 并指定它作为项目的包管理器：
+
+```json
+{
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": "^26",
+      "onFail": "download"
+    },
+    "packageManager": {
+      "name": "pnpm",
+      "version": "^12",
+      "onFail": "download"
+    }
+  },
+  "volta": {
+    "node": "24.22.1",
+    "pnpm": "11.25.0"
+  }
+}
+```
+
+输出验证：
+
+```bash
+> pnpm -v
+12.16.1 # pnpm 管理的包管理器
+> node -v                 
+v24.22.1 # volta 提供的系统 node
+> pnpm exec node -v
+v26.13.0 # pnpm 管理的运行时
+```
+
+::: details 另外两种方案可行但不推荐
+
+- 在 bin/pnpm.mjs 同级目录下新建一个 pnpm.cjs 文件，内部引入 mjs 文件即可
+
+```js
+#!/usr/bin/env node
+import('./pnpm.mjs')
+```
+
+- 更改 Volta 脚本 bin\pnpm.cmd：
+
+```bash
+@echo off
+node "%~dp0\pnpm.mjs" %*
+```
+
+重新安装该版本时脚本可能会被覆盖
+
+:::
+
+#### 2. 独立安装 pnpm
+
+参照 pnpm 官网独立安装 pnpm（>=11.0.0），且关闭 Volta 对 pnpm 的支持（默认就是关闭的）
+
+这样一来，对于 pnpm 项目，使用 devEngines 接手项目运行时与包管理器的管理，Volta 仅意味着全局 node 版本。Volta 仍可用于管理其它非 pnpm 项目的运行时与包管理器。
+
+> 若希望完全由 volta / mise 接管版本、禁止 pnpm 自作主张，在 `pnpm-workspace.yaml` 中设 `pmOnFail: ignore` 与 `runtimeOnFail: ignore`。
+
+### 实例
+
+为了保证团队使用同样的运行时与包管理器版本，不能寄希望于所有人都自己知道需要配置的环境。
+
+假设限定 node26 & pnpm12：
+
+::: code-group
+
+```yaml [.npmrc]
+engine-strict=true
+```
+
+```yaml [pnpm-workspace.yaml]
+engineStrict: true
+```
+
+```json
+{
+  "engines": {
+    "node": ">=22.9.0",
+    "pnpm": ">=11.0.0"
+  },
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": "^26",
+      "onFail": "download"
+    },
+    "packageManager": {
+      "name": "pnpm",
+      "version": "^12",
+      "onFail": "download"
+    }
+  }
+}
+```
+
+:::
+
+- `engine-strict` 开启 npm/pnpm 严格版本限定
+- `engines.node` 拦老版本，node@22+ 支持 `devEngines` 配置
+- `engines.pnpm` pnpm@11+ 启用 `packageManager.onFail: download`，否则，devEngines 无法自动下载，只会报错中断
+- `devEngines` 精确切换与自动下载，指定 node26 & pnpm12
+
+这里，`engines` 的版本限制跟项目无关，只是满足支持 `devEngines` 特性即可
