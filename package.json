@@ -38,13 +38,25 @@
     "vitepress": "2.0.0-alpha.20",
     "vue": "^3.5.43"
   },
-  "volta": {
-    "node": "26.10.0",
-    "pnpm": "11.25.0"
-  },
   "config": {
     "commitizen": {
       "path": "@commitlint/cz-commitlint"
+    }
+  },
+  "engines": {
+    "node": ">=22.0.0",
+    "pnpm": ">=11.0.0"
+  },
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": "26.13.0",
+      "onFail": "download"
+    },
+    "packageManager": {
+      "name": "pnpm",
+      "version": "12.16.1",
+      "onFail": "download"
     }
   }
 }
