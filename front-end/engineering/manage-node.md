@@ -53,7 +53,7 @@ https://registry.npmjs.org/
 
 使用 `nvm` 命令自行安装、切换本地 Node.js 版本。
 
-### 2. volta
+### 2. volta⭐
 
 [VOLTA](https://volta.sh/) 是一种无需繁琐操作即可管理 JavaScript 命令行工具的工具。它允许你将 node 及包管理器的版本锁定在项目中，无需手动切换，减轻一项心智成本。
 
@@ -73,22 +73,16 @@ https://registry.npmjs.org/
     Node: v20.20.2 (default)
     Yarn: v1.22.22 (default)
     Tool binaries available:
-        claude (default)
-        copilot (default)
-        http-server (default)
-        npkill (default)
-        nrm (default)
         pnpm, pnpx (default)
          (default)
-        skills, add-skill (default)
 ```
 
 在 Volta 中，pnpm 是作为工具包而不是包管理器，这解释了它对 pnpm 的有限支持
 
 Volta 已经不再支持 uninstall 命令了，卸载需手动删除相关资源，例如 pnpm@11.28.2：
 
-- 运行时目录: C:\Users\ymzha\AppData\Local\Volta\tools\image\pnpm\11.28.2
-- 对应安装包: C:\Users\ymzha\AppData\Local\Volta\tools\inventory\pnpm\pnpm-11.28.2.tgz
+- 运行时目录: C:\Users\<your-name>\AppData\Local\Volta\tools\image\pnpm\11.28.2
+- 对应安装包: C:\Users\<your-name>\AppData\Local\Volta\tools\inventory\pnpm\pnpm-11.28.2.tgz
 
 :::
 
@@ -130,7 +124,7 @@ Volta 功能已经足够了，暂未体验 mise。mise 是 volta 的超集，在
 - mise 可以管理 node, pnpm, deno, bun, java, python, uv 等等
 - mise 会创建额外的配置文件，而不是将配置放在 package.json 中
 
-### 4. pnpm
+### 4. pnpm⭐
 
 pnpm 不仅仅是包管理器，它很早就内置了 Node 版本管理。
 
@@ -147,9 +141,21 @@ Node 默认分发的一个工具，随 Node 分发的区间是 **14.19.0 起、�
 | 工具     | 主要功能                                          | 缺陷                                                                  |
 | -------- | ------------------------------------------------- | --------------------------------------------------------------------- |
 | nvm      | 全局 node 版本管理                                | 跨项目需手动切换node版本；不管理包管理器版本                          |
-| volta    | 全局 & 项目级 node 版本、包管理器及其它工具链管理 | 不支持全局安装 pnpm                                                   |
-| pnpm     | 全局 & 项目级 node 版本、pnpm 版本管理            | 需先有一个可用的 pnpm；旧版 pnpm（<v10.14）不支持；非 pnpm 项目用不上 |
+| ⭐volta   | 全局 & 项目级 node 版本、包管理器及其它工具链管理 | 不支持全局安装 pnpm                                                   |
+| ⭐pnpm    | 全局 & 项目级 node 版本、pnpm 版本管理            | 旧版 pnpm（<v10.14）不支持；非 pnpm 项目用不上 |
 | corepack | 项目级包管理器管理                                | 用途窄；Node 25 起需自行安装                                          |
+
+可以组合使用，nvm & pnpm, volta & pnpm
+
+::: details 各工具接管 Node 路径的原理差异
+
+| 工具  | 接管机制                 | 路径与生效方式                                                                 |
+| ----- | ------------------------ | ------------------------------------------------------------------------------ |
+| nvm   | 软链接 / 改写 PATH       | 修改系统软链接（Windows）或 Shell `PATH`（Unix），直接指向目标版本目录         |
+| volta | Shim 垫片代理            | `PATH` 指向 Volta 垫片程序，执行时读取当前目录配置并动态转发给目标版本         |
+| pnpm  | `PNPM_HOME` + 子进程注入 | 全局将 `node` 放入 `PNPM_HOME` 依赖 `PATH` 顺序生效；项目级仅在 `pnpm` 子进程内生效 |
+
+:::
 
 ## 五、pnpm
 
@@ -162,7 +168,13 @@ pnpm runtime set node 26 -g   # 全局安装并切换，支持 node / deno / bun
 pnpm runtime set node 26      # 默认 -D，写入 devEngines.runtime；-P 写入 engines.runtime
 ```
 
+注意，使用 pnpm 全局安装的 node 与使用 nvm / volta 安装的 node 不同
+
+前者是纯 node 二进制运行时，不会接管全局 npm / npx / corepack（pnpm 的设计理念是由 pnpm 自身完全替代 npm）
+
 ### 核心配置
+
+package.json 中版本管理相关的核心配置
 
 | 配置项 | npm | pnpm |
 | --- | --- | --- |
@@ -175,14 +187,14 @@ pnpm runtime set node 26      # 默认 -D，写入 devEngines.runtime；-P 写�
 | 字段                        | pnpm 起始版本 |
 | --------------------------- | ------------- |
 | `devEngines.runtime`        | v10.14        |
-| `engines.runtime`           | v10.21        |
 | `devEngines.packageManager` | v11.0.0       |
+| `engines.runtime`           | v10.21        |
 
 ::: details 安装严格检查
 
 npm 自定义设置使用 [.npmrc](https://docs.npmjs.com/cli/v12/configuring-npm/npmrc) 文件，与版本约束相关的是 `engine-strict`。
 
-pnpm 自定义设置使用 [pnpm-workspace.yaml](https://pnpm.io/zh/settings) 文件，例如 `engineStrict`、`pmOnFail`、`runtimeOnFail`、`nodeDownloadMirrors`。pnpm 仅从 `.npmrc` 中读取 auth/registry 设置，且自 v11 起也不再读取 `package.json` 中的 `pnpm` 字段。
+pnpm 自定义设置使用 [pnpm-workspace.yaml](https://pnpm.io/zh/settings) 文件，例如 `engineStrict`、`pmOnFail`、`runtimeOnFail`、`nodeDownloadMirrors`。自 v11 起，pnpm 仅从 `.npmrc` 中读取 auth/registry 设置，且不再读取 `package.json` 中的 `pnpm` 字段。
 
 npm 项目中，创建 .npmrc 文件，添加: `engine-strict=true`
 
@@ -242,13 +254,11 @@ node, pnpm 都在快速迭代中，标准与配置随版本也在不断更新
 
 #### 1. 通过 Volta 安装管理 pnpm
 
-pnpm < 12.0.0 时，Volta 与 pnpm 配合没什么问题
+参照官网，开启 Volta 对 pnpm 的支持，安装管理 pnpm 版本。Volta 管理用户全局及项目级 node、pnpm 版本，package.json 中添加 volta 配置即可，全局与各个项目环境彼此独立、共存、互不影响
 
-Volta 管理用户全局及项目级 node、pnpm 版本，package.json 中添加 volta 配置即可，全局与各个项目环境彼此独立、共存、互不影响
+在 pnpm < 12.0.0 时一切正常，但 pnpm12 的新入口是 bin/pnpm.mjs，移除了 bin/pnpm.cjs，后者才是 volta 脚本中指定的入口。
 
-但 pnpm12 的新入口是 bin/pnpm.mjs，移除了 bin/pnpm.cjs，后者才是 volta 脚本中指定的入口。
-
-推荐使用 pnpm11，但在 devEngines 中指定 pnpm12，v11后，pnpm 可以在项目中自己下载一个 pnpm12 并指定它作为项目的包管理器：
+推荐使用 pnpm11，在 devEngines 中指定 pnpm12 即可，pnpm 自 v11后可以在项目中自己下载一个 pnpm12 二进制包，并指定它作为项目的包管理器：
 
 ```json
 {
@@ -286,6 +296,8 @@ v26.13.0 # pnpm 管理的运行时
 
 - 在 bin/pnpm.mjs 同级目录下新建一个 pnpm.cjs 文件，内部引入 mjs 文件即可
 
+> C:\Users\<your-name>\AppData\Local\Volta\tools\image\pnpm\<version>\bin
+
 ```js
 #!/usr/bin/env node
 import('./pnpm.mjs')
@@ -302,7 +314,7 @@ node "%~dp0\pnpm.mjs" %*
 
 :::
 
-#### 2. 独立安装 pnpm
+#### 2. 独立安装 pnpm⭐
 
 参照 pnpm 官网独立安装 pnpm（>=11.0.0），且关闭 Volta 对 pnpm 的支持（默认就是关闭的）
 
@@ -318,7 +330,7 @@ node "%~dp0\pnpm.mjs" %*
 
 ::: code-group
 
-```yaml [.npmrc]
+```ini [.npmrc]
 engine-strict=true
 ```
 
@@ -326,7 +338,7 @@ engine-strict=true
 engineStrict: true
 ```
 
-```json
+```json [package.json]
 {
   "engines": {
     "node": ">=22.9.0",
@@ -349,9 +361,17 @@ engineStrict: true
 
 :::
 
+> 上例中，`engines` 的版本限制跟项目无关，满足支持 `devEngines` 特性即可
+>
+> devEngines 是包管理器（npm >= 10.9.0 / pnpm >= 10.14）解析的特性
+
 - `engine-strict` 开启 npm/pnpm 严格版本限定
-- `engines.node` 拦老版本，node@22+ 支持 `devEngines` 配置
-- `engines.pnpm` pnpm@11+ 启用 `packageManager.onFail: download`，否则，devEngines 无法自动下载，只会报错中断
+- `engines.node` >=22.9.0，拦老版本 node。自 Node 22.9.0 起内置的 npm 版本升到了 10.9.0+
+- `engines.pnpm` >=11.0.0，拦截老版本 pnpm。自 pnpm 11.0.0 启用 `packageManager.onFail: download`，否则，devEngines 无法自动下载，会直接无视（静默跳过）
 - `devEngines` 精确切换与自动下载，指定 node26 & pnpm12
 
-这里，`engines` 的版本限制跟项目无关，只是满足支持 `devEngines` 特性即可
+::: warning 注意
+
+使用 pnpm + devEngines.runtime 管理项目 Node 版本时，该 Node 版本仅在 pnpm 进程上下文内生效。因此项目内的 Git Hooks（如 .husky/pre-commit、.husky/commit-msg）应当统一使用 pnpm run / pnpm exec 调用，避免使用 npm / npx 触发系统全局 Node 导致 EBADDEVENGINES 报错。
+
+:::
