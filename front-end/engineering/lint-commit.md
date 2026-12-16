@@ -35,12 +35,12 @@ git commit -m "feat: 添加新功能"
    - `commit-msg`钩子运行`commitlint`
 
 3. `lint-staged`执行：
-   - 对暂存文件运行ESLint检查
+   - 对**暂存文件**运行ESLint检查
    - 自动修复可以自动修复的代码风格问题
    - 如有无法自动修复的问题，阻止提交
 
 4. `commitlint`执行：
-   - 检查提交信息是否符合预设规范
+   - 检查**提交信息**是否符合预设规范
    - 如不符合规范，阻止提交
 
 ## 安装依赖
@@ -73,7 +73,7 @@ pnpm add -D husky lint-staged @commitlint/cli @commitlint/config-conventional
 
 ```js [.husky/lintstagedrc.js]
 export default {
-  '*.{js,jsx,ts,tsx,vue}': ['eslint --fix']
+  '*.{js,jsx,ts,tsx,vue,css,html,htm}': ['eslint --fix']
 }
 ```
 
@@ -89,6 +89,49 @@ export default {
 :::
 
 > `eslint`, `prettier` 等代码格式化及检查工具需自行安装配置
+
+::: details 命令行字符超长的坑
+
+- 实例：
+
+```bash
+$ lint-staged -c ./.husky/lintstagedrc.js
+⋯ Backing up original state…
+✔ Done backing up original state (d33ae0dc)!
+⋯ Running tasks for staged files…
+    *.{js,jsx,ts,tsx,vue,css,scss,html,htm} — 147 files
+      ⋯ eslint --fix
+      ⋯ eslint --fix
+
+✔ eslint --fix
+✖ eslint --fix
+
+✖ Failed to run tasks for staged files!
+↓ Skipped staging changes from tasks…
+⋯ Reverting to original state because of errors…
+✔ Done reverting to original state!
+⋯ Cleaning up temporary files…
+✔ Done cleaning up temporary files!
+
+✖ eslint --fix:
+������̫����
+[ELIFECYCLE] Command failed with exit code 1.
+```
+
+- 问题：
+
+执行了两次 `eslint --fix`，第一次成功，第二次失败
+
+- AI 解析：
+
+大量文件默认传绝对路径，而 lint-staged 按未转义长度拆批，未计入 Windows 下 cmd 包装及批处理双重转义的膨胀开销，导致实际命令超过 8191 字符上限而报错。
+
+- 修复方案：
+
+`lint-staged -c ./.husky/lintstagedrc.js --relative --max-arg-length 4000`
+
+`--relative` 改传相对路径和更保守的 `--max-arg-length`（给 .cmd 转义留足余量）
+:::
 
 ### 配置 commitlint
 
@@ -184,11 +227,11 @@ npx --no -- commitlint --edit $1
 
 完成以上的配置后，就可以对提交信息进行规范检查了。但如果希望在提交时进行提示，可以添加提示工具
 
-![commitlint-prompt-cli](./assets/commitlint-prompt-cli.jpg)
-
 以下两种工具选择一个即可：
 
 ::: details commitlint prompt
+
+![commitlint-prompt-cli](./assets/commitlint-prompt-cli.jpg)
 
 安装 `@commitlint/prompt-cli` 以支持在命令行中按提示生成规范的提交信息
 
@@ -207,7 +250,7 @@ npx --no -- commitlint --edit $1
 
 :::
 
-::: details commitizen
+::: details commitizen(推荐)
 
 相比于前者，`commitizen` 提供了一种更现代的互动方式
 
@@ -231,8 +274,8 @@ npx --no -- commitlint --edit $1
     "commit": "git-cz"
   },
   "devDependencies": {
-    "@commitlint/cz-commitlint": "^19.5.0",
-    "commitizen": "^4.3.1"
+    "@commitlint/cz-commitlint": "^21.3.0",
+    "commitizen": "^6.1.0"
   },
   "config": {
     "commitizen": {
@@ -249,9 +292,11 @@ commitizen所需配置可定义在commitlint的配置文件中
 ```sh
 git add .
 npm run commit
+# 或 pnpm
+# pnpm commit
 ```
 
-**注意：**这里不是通过 `git commit` 提交，`git commit` 不会触发提示
+**注意：**这里不是通过 `git commit` 提交。`git commit` 会直接执行，细节可在“输出”面板中查看。
 
 :::
 
@@ -283,13 +328,15 @@ npm run lint:lint-staged
 
 ## Code snippets
 
+pnpm@11+ & node@22+
+
 ::: code-group
 
 ```json [package.json]
 {
   "type": "module",
   "scripts": {
-    "lint:lint-staged": "lint-staged -c ./.husky/lintstagedrc.js",
+    "lint:lint-staged": "lint-staged -c ./.husky/lintstagedrc.js --relative --max-arg-length 4000",
     "prepare": "husky",
     "commit": "git-cz"
   },
@@ -325,7 +372,7 @@ npx --no -- commitlint --edit $1
 
 ```js [.husky/lintstagedrc.js]
 export default {
-  '*.{js,jsx,ts,tsx,vue}': ['eslint --fix']
+  '*.{js,jsx,ts,tsx,vue,css,html,htm}': ['eslint --fix'],
 }
 ```
 
@@ -492,7 +539,7 @@ export default {
 
 注意：
 
-- 以上代码片段基于node@18+
+- 以上代码片段基于node@22+, node16、node18在配置上各有不同，参照官网文档
 - type: `module`
 - `eslint`, `prettier` 等代码格式化及检查工具需自行安装配置
 - 提示工具（prompt）可选，可使用 `@commitlint/prompt-cli` 或 `commitizen`，上例使用的后者
