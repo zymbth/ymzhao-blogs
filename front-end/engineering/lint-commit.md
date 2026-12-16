@@ -158,6 +158,8 @@ footer?
 ```sh
 # Format and submit code according to lintstagedrc.js configuration
 npm run lint:lint-staged
+# 或 pnpm
+# pnpm run lint:lint-staged
 ```
 
 > 这里在提交前运行 lint-staged（上面的 `.husky/lintstagedrc.js` 示例文件中进行了代码格式化）
@@ -168,6 +170,8 @@ npm run lint:lint-staged
 
 ```sh
 npx --no -- commitlint --edit $1
+# 或 pnpm
+# pnpm exec commitlint --edit $1
 ```
 
 > 这里在提交时运行 commitlint（上面的 `commitlint.config.js` 示例文件中进行了提交信息检查）
@@ -290,13 +294,13 @@ npm run lint:lint-staged
     "commit": "git-cz"
   },
   "devDependencies": {
-    "@commitlint/cli": "^19.8.1",
-    "@commitlint/config-conventional": "^19.8.1",
-    "@commitlint/cz-commitlint": "^19.8.1",
-    "commitizen": "^4.3.1",
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
+    "@commitlint/cz-commitlint": "^21.3.0",
+    "commitizen": "^6.1.0",
     "husky": "^9.1.7",
     "inquirer": "^9.3.8",
-    "lint-staged": "^15.2.10",
+    "lint-staged": "^17.7.0",
   },
   "config": {
     "commitizen": {
@@ -309,10 +313,14 @@ npm run lint:lint-staged
 ```sh [.husky/pre-commit]
 # Format and submit code according to lintstagedrc.js configuration
 npm run lint:lint-staged
+# 或 pnpm
+# pnpm run lint:lint-staged
 ```
 
 ```sh [.husky/commit-msg]
 npx --no -- commitlint --edit $1
+# 或 pnpm
+# pnpm exec commitlint --edit $1
 ```
 
 ```js [.husky/lintstagedrc.js]
