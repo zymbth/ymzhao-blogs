@@ -213,6 +213,87 @@ function formatComponentInstance(comp, route) {
 </template>
 ```
 
+### 4. 更改缓存管理策略
+
+如果根源在于 `include/exclude` 与页面名称不匹配，有没有可能更新缓存管理策略，避免手动指定名称呢？
+
+例如，在路由中增加 meta 信息指定是否需要缓存，再在 RouterView 中自动排除。
+
+::: code-group
+
+```js{10,21} [@/router/index.js]
+import Layout from '@/layout'
+
+/**
+ * redirect: noRedirect           if set noRedirect will no redirect in the breadcrumb
+ * name:'router-name'             the name is used by <keep-alive> (must set!!!)
+ * meta : {
+    title: 'title'               the name show in sidebar and breadcrumb (recommend set)
+    breadcrumb: false            if set false, the item will hidden in breadcrumb(default is true)
+    activeMenu: '/example/list'  if set path, the sidebar will highlight the path you set. 'parent-2': 高亮上两级路由
+    noCache: true                该页面不进入 <KeepAlive> 缓存（仅对 Layout 下的页面生效）
+  }
+ */
+const routes = [
+  {
+    path: '/redirect',
+    component: Layout,
+    children: [
+      {
+        path: '/redirect/:path(.*)',
+        component: () => import('@/views/redirect/index'),
+        meta: { noCache: true },
+      },
+    ],
+  },
+  { path: '/login', component: () => import('@/views/login/index') },
+  { path: '/404', component: () => import('@/views/404') },
+  // ...
+  { path: '/:pathMatch(.*)*', redirect: '/404' }
+]
+```
+
+```vue{3-10,14-33} [@/layout/components/AppMain.vue]
+<template>
+  <section class="app-main">
+    <router-view v-slot="{ Component, route }">
+      <KeepAlive :max="30" :exclude="noCachePageName">
+        <component
+          :is="route.meta.noCache ? NoCachePage : Component"
+          v-bind="route.meta.noCache ? { component: Component } : null"
+        />
+      </KeepAlive>
+    </router-view>
+  </section>
+</template>
+<script setup>
+import { cloneVNode, defineComponent } from 'vue'
+
+/**
+ * <KeepAlive> 的 exclude 只能按组件名匹配，
+ * 因此不缓存的页面（路由 meta.noCache）外包一层统一命名的包装组件，再整体排除。
+ * 包装组件不产生额外 DOM，路由 props 仍透传给原页面组件。
+ *
+ * 注意：此处不能用 v-if / v-else 分支渲染，编译器会给分支自动添加 key，
+ * 导致所有普通页面共用同一个 <KeepAlive> 缓存键而互相串用。
+ */
+const noCachePageName = 'NoCachePage'
+const NoCachePage = defineComponent({
+  name: noCachePageName,
+  props: {
+    component: { type: Object, required: true },
+  },
+  render() {
+    return cloneVNode(this.component)
+  },
+})
+</script>
+```
+
+:::
+
+自动缓存页面，而非手动设置页面名称并保证与实际一致
+
 ### 小结
 
 第一种方案最简单，但对组件命名有要求。
@@ -221,9 +302,13 @@ function formatComponentInstance(comp, route) {
 
 第三种方法统一外包一层，根据路由名称声明包裹组件 name 选项。
 
+第四种简练而优雅，但需考虑缓存管理方案是否支持
+
 ::: details 个人推荐
 
-个人推荐使用第二种方法，且组件名称与路由名称保持一致，这样有利于进行**动态**缓存管理
+个人推荐第四种
+
+不支持的话再考虑使用第二种方法，且组件名称与路由名称保持一致，这样有利于进行**动态**缓存管理
 
 固定 KeepAlive 的 include 列表是比较繁琐且易出错的，在全局路由守卫中可以很方便的进行动态收集：
 
